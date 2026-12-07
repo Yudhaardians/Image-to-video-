@@ -1,0 +1,6 @@
+{
+  "name": "Motion AI Studio",
+  "description": "Professional AI image-to-video studio powered by Gemini multimodal scene analysis, cinematic motion planning, and video generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

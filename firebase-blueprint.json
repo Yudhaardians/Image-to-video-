@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "An AI image-to-video creation project owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable project title."
+        },
+        "imageThumbBase64": {
+          "type": "string",
+          "description": "Compressed base64 JPEG thumbnail of the uploaded source image."
+        },
+        "imageWidth": {
+          "type": "integer",
+          "description": "Source image width in pixels."
+        },
+        "imageHeight": {
+          "type": "integer",
+          "description": "Source image height in pixels."
+        },
+        "userPrompt": {
+          "type": "string",
+          "description": "Original user instruction in Indonesian or any language."
+        },
+        "professionalPrompt": {
+          "type": "string",
+          "description": "AI-engineered technical video prompt."
+        },
+        "style": {
+          "type": "string",
+          "description": "Selected video style genre."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "description": "Output video aspect ratio (16:9, 9:16, 1:1)."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Video clip duration in seconds."
+        },
+        "resolution": {
+          "type": "string",
+          "description": "Output resolution (720p, 1080p, 4k)."
+        },
+        "quality": {
+          "type": "string",
+          "description": "Quality tier (Standard, High Quality, Maximum Quality)."
+        },
+        "audioMode": {
+          "type": "string",
+          "description": "Audio synthesis setting."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "Video provider adapter identifier."
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Active video model name used for generation."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "GENERATING", "COMPLETED", "FAILED"],
+          "description": "Current project generation status."
+        },
+        "videoUri": {
+          "type": "string",
+          "description": "Generated video URI or local file reference if available."
+        },
+        "interactionId": {
+          "type": "string",
+          "description": "Provider interaction/session ID for conversational revisions."
+        },
+        "analysisSummary": {
+          "type": "string",
+          "description": "Structured Gemini multimodal image understanding summary."
+        },
+        "motionPlanSummary": {
+          "type": "string",
+          "description": "AI Director camera, lighting, and motion plan summary."
+        },
+        "revisionCount": {
+          "type": "integer",
+          "description": "Number of conversational revisions applied."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "imageThumbBase64",
+        "imageWidth",
+        "imageHeight",
+        "userPrompt",
+        "professionalPrompt",
+        "style",
+        "aspectRatio",
+        "durationSeconds",
+        "resolution",
+        "quality",
+        "audioMode",
+        "providerId",
+        "modelName",
+        "status",
+        "analysisSummary",
+        "motionPlanSummary",
+        "revisionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioLogEntry": {
+      "title": "StudioLogEntry",
+      "description": "API usage and error log entry scoped to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "level": {
+          "type": "string",
+          "enum": ["INFO", "WARN", "ERROR"],
+          "description": "Log severity level."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["GEMINI_AI", "VIDEO_API", "FIRESTORE"],
+          "description": "Subsystem producing the log."
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Model identifier involved."
+        },
+        "message": {
+          "type": "string",
+          "description": "Diagnostic or usage message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "level", "source", "modelName", "message", "createdAt"]
+    },
+    "StudioSettings": {
+      "title": "StudioSettings",
+      "description": "Non-secret video studio configuration synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "Default video provider adapter ID."
+        },
+        "defaultModel": {
+          "type": "string",
+          "description": "Default video model ID."
+        },
+        "customBaseUrl": {
+          "type": "string",
+          "description": "Optional custom video endpoint base URL."
+        },
+        "defaultAspectRatio": {
+          "type": "string",
+          "description": "Default aspect ratio."
+        },
+        "defaultResolution": {
+          "type": "string",
+          "description": "Default resolution."
+        },
+        "defaultQuality": {
+          "type": "string",
+          "description": "Default quality."
+        },
+        "defaultAudioMode": {
+          "type": "string",
+          "description": "Default audio mode."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "providerId",
+        "defaultModel",
+        "customBaseUrl",
+        "defaultAspectRatio",
+        "defaultResolution",
+        "defaultQuality",
+        "defaultAudioMode",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User-owned AI image-to-video projects and generation history."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/StudioLogEntry" },
+      "description": "User-scoped API usage and error logs."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StudioSettings" },
+      "description": "User-scoped non-secret studio configuration."
+    }
+  }
+}

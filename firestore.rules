@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.imageThumbBase64 is string && data.imageThumbBase64.size() <= 450000 &&
+        data.imageWidth is int && data.imageWidth >= 0 && data.imageWidth <= 16384 &&
+        data.imageHeight is int && data.imageHeight >= 0 && data.imageHeight <= 16384 &&
+        data.userPrompt is string && data.userPrompt.size() <= 4000 &&
+        data.professionalPrompt is string && data.professionalPrompt.size() <= 8000 &&
+        data.style is string && data.style.size() >= 1 && data.style.size() <= 80 &&
+        data.aspectRatio in ['16:9', '9:16', '1:1'] &&
+        data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 60 &&
+        data.resolution in ['720p', '1080p', '4k'] &&
+        data.quality is string && data.quality.size() >= 1 && data.quality.size() <= 40 &&
+        data.audioMode is string && data.audioMode.size() >= 1 && data.audioMode.size() <= 40 &&
+        data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 60 &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 100 &&
+        data.status in ['DRAFT', 'GENERATING', 'COMPLETED', 'FAILED'] &&
+        (!('videoUri' in data) || (data.videoUri is string && data.videoUri.size() <= 2048)) &&
+        (!('interactionId' in data) || (data.interactionId is string && data.interactionId.size() <= 256)) &&
+        data.analysisSummary is string && data.analysisSummary.size() <= 6000 &&
+        data.motionPlanSummary is string && data.motionPlanSummary.size() <= 6000 &&
+        data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLogEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.level in ['INFO', 'WARN', 'ERROR'] &&
+        data.source in ['GEMINI_AI', 'VIDEO_API', 'FIRESTORE'] &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 100 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStudioSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 60 &&
+        data.defaultModel is string && data.defaultModel.size() >= 1 && data.defaultModel.size() <= 100 &&
+        data.customBaseUrl is string && data.customBaseUrl.size() <= 512 &&
+        data.defaultAspectRatio in ['16:9', '9:16', '1:1'] &&
+        data.defaultResolution in ['720p', '1080p', '4k'] &&
+        data.defaultQuality is string && data.defaultQuality.size() >= 1 && data.defaultQuality.size() <= 40 &&
+        data.defaultAudioMode is string && data.defaultAudioMode.size() >= 1 && data.defaultAudioMode.size() <= 40 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(projectId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'imageThumbBase64', 'imageWidth', 'imageHeight',
+          'userPrompt', 'professionalPrompt', 'style', 'aspectRatio',
+          'durationSeconds', 'resolution', 'quality', 'audioMode',
+          'providerId', 'modelName', 'status', 'analysisSummary',
+          'motionPlanSummary', 'revisionCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'imageThumbBase64', 'imageWidth', 'imageHeight',
+          'userPrompt', 'professionalPrompt', 'style', 'aspectRatio',
+          'durationSeconds', 'resolution', 'quality', 'audioMode',
+          'providerId', 'modelName', 'status', 'videoUri', 'interactionId',
+          'analysisSummary', 'motionPlanSummary', 'revisionCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'userPrompt', 'professionalPrompt', 'style', 'aspectRatio',
+            'durationSeconds', 'resolution', 'quality', 'audioMode',
+            'providerId', 'modelName', 'status', 'videoUri', 'interactionId',
+            'analysisSummary', 'motionPlanSummary', 'revisionCount', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll(['userId', 'level', 'source', 'modelName', 'message', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'level', 'source', 'modelName', 'message', 'createdAt']) &&
+        isValidLogEntry(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId) && settingId == 'studio';
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        settingId == 'studio' &&
+        incoming().keys().hasAll([
+          'userId', 'providerId', 'defaultModel', 'customBaseUrl',
+          'defaultAspectRatio', 'defaultResolution', 'defaultQuality',
+          'defaultAudioMode', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'providerId', 'defaultModel', 'customBaseUrl',
+          'defaultAspectRatio', 'defaultResolution', 'defaultQuality',
+          'defaultAudioMode', 'updatedAt'
+        ]) &&
+        isValidStudioSettings(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        settingId == 'studio' &&
+        isValidStudioSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'providerId', 'defaultModel', 'customBaseUrl',
+          'defaultAspectRatio', 'defaultResolution', 'defaultQuality',
+          'defaultAudioMode', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && settingId == 'studio';
+    }
+  }
+}
